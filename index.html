@@ -273,6 +273,12 @@
       box-shadow: 0 14px 34px -8px rgba(99, 102, 241, 0.8);
     }
 
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .btn-icon {
       width: 40px; height: 40px;
       padding: 0;
@@ -765,7 +771,6 @@
       padding: 0 24px 20px;
       color: var(--text-secondary);
       font-size: 0.93rem;
-      border-top: 1px solid transparent;
     }
 
     .helpful-row {
@@ -1321,18 +1326,23 @@
     </div>
   </footer>
 
-  <!-- Destek Modal -->
+  <!-- Destek Modal (Web3Forms Entegre) -->
   <div class="modal-backdrop" id="contactModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
         <div>
           <h3 id="modalTitle">Bize Yazın</h3>
-          <p>Formspree, Web3Forms veya Resend API ile anında bağlanabilir.</p>
+          <p>Mesajınız doğrudan destek ekibimizin e-posta kutusuna iletilir.</p>
         </div>
         <button class="btn btn-icon" id="closeContactBtn" aria-label="Kapat">✕</button>
       </div>
 
-      <form id="contactForm">
+      <form id="contactForm" action="https://api.web3forms.com/submit" method="POST">
+        <input type="hidden" name="access_key" value="5f44000a-c5a6-47cd-8ab9-c374b935a084" />
+        <input type="hidden" name="subject" value="Mailmaster Yardım Merkezi - Yeni Mesaj" />
+        <input type="hidden" name="from_name" value="Mailmaster Help" />
+        <input type="checkbox" name="botcheck" style="display: none;" />
+
         <div class="field-row">
           <div class="field">
             <label for="name">Ad Soyad</label>
@@ -1444,7 +1454,7 @@
       toast.textContent = msg;
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
     }
 
     function bindCopyButtons() {
@@ -1553,18 +1563,34 @@
     document.getElementById('closeContactBtn').addEventListener('click', closeModal);
     modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
-    document.getElementById('contactForm').addEventListener('submit', e => {
+    // Web3Forms Gönderim
+    document.getElementById('contactForm').addEventListener('submit', async e => {
       e.preventDefault();
+      const form = e.target;
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.textContent = 'Gönderiliyor...';
-      setTimeout(() => {
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: new FormData(form)
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          form.reset();
+          closeModal();
+          showToast('Mesajınız başarıyla gönderildi! En kısa sürede dönüş yapacağız.');
+        } else {
+          showToast('Gönderim başarısız: ' + (data.message || 'Lütfen tekrar deneyin.'));
+        }
+      } catch {
+        showToast('Bağlantı hatası. Lütfen internetinizi kontrol edip tekrar deneyin.');
+      } finally {
         btn.disabled = false;
         btn.textContent = 'Mesajı Gönder';
-        e.target.reset();
-        closeModal();
-        showToast('Mesajınız alındı! En kısa sürede dönüş yapacağız.');
-      }, 700);
+      }
     });
   </script>
 </body>
